@@ -1,0 +1,1 @@
+Read `.claude/skills/deep-reading/SKILL.md` and follow the "阶段 3：快检" instructions. The user is running check with a filename from reading-chapters/. Read the file, output 2 questions (type depends on bookType), wait for answers, judge pass/fail.
