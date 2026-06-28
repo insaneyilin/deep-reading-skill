@@ -1,6 +1,6 @@
 ---
 name: deep-reading
-description: 用 LLM 辅助深度阅读。从 EPUB 一键创建阅读工作区，自动合并碎片章节为合适粒度的阅读单元，用文件名驱动四阶段法（分诊→热身→伴读→快检）。
+description: 用 LLM 辅助深度阅读。从 EPUB 一键创建阅读工作区，自动合并碎片章节为合适粒度的阅读单元，用文件名驱动四阶段法（分诊→热身→伴读→快检）。识别专业/技术书时自动给出分诊、读法与笔记提示。
 allowed-tools: Read, Write, Edit, Bash
 ---
 
@@ -81,12 +81,21 @@ books/my-book/
    - `argument` — 论证递进型（概念间有依赖，如学术著作）
    - `interview` — 访谈/言论/散文集（篇与篇独立）
    - `narrative` — 叙事型（如传记、历史）
-6. 创建 `books/<slug>/notes/` 目录。
-7. 输出阅读策略表：
+6. **判断子类型 `bookSubtype`**（与书型正交）：
+   - `technical` — 专业/技术/教材书（算法、框架、代码、工程实现、API 参考）
+   - `general` — 非专业书，或未命中判定信号
+   - **判定信号**（满足 ≥2 条 → `technical`；详见 [technical-books.md](technical-books.md)）：
+     - 目录/标题含：算法、框架、实现、架构、API、实战、公式、工程等
+     - 抽样章节含大量代码块、公式、命令/配置
+     - `argument` 型 + 篇章节目录 + 明显概念依赖链
+     - 用户 init 时声明为专业书/教材
+   - 不确定时用 `general`；用户一句可改判
+7. 创建 `books/<slug>/notes/` 目录。
+8. 输出阅读策略表：
 
 ```
 ## 📋 《[书名]》阅读策略
-> 类型：argument / interview / narrative | 作者：[作者]
+> 类型：argument / interview / narrative | 子类型：technical / general | 作者：[作者]
 > 工作区：books/<slug>/
 > 阅读文件：reading-chapters/  （共 N 个阅读单元）
 
@@ -102,14 +111,18 @@ books/my-book/
 
 ### AI 使用建议
 > [根据书型给一句建议]
+
+### 📘 专业书阅读提示
+[仅 bookSubtype=technical 时输出；模板见 technical-books.md]
 ```
 
-8. 策略表保存到 `books/<slug>/notes/strategy.md`。
-9. 创建 `books/<slug>/reading-state.json`，按文件名追踪进度：
+9. 策略表保存到 `books/<slug>/notes/strategy.md`。
+10. 创建 `books/<slug>/reading-state.json`，按文件名追踪进度：
    ```json
    {
      "bookDir": "books/my-book",
      "bookType": "argument",
+     "bookSubtype": "technical",
      "currentFile": "02-chapter-one.md",
      "files": {
        "01-preface.md": {"title": "Preface", "level": "🟡", "status": "done"},
@@ -117,8 +130,9 @@ books/my-book/
      }
    }
    ```
-10. 写入 `reading-notes/current-book.json` 指向当前工作区。
-11. 提示：`准备好了说"开始读 02-chapter-one.md"（用实际文件名）。`
+11. 写入 `reading-notes/current-book.json` 指向当前工作区。
+12. 提示：`准备好了说"开始读 02-chapter-one.md"（用实际文件名）。`
+13. **若 `bookSubtype=technical`**：在 init 输出末尾附加「📘 专业书提示」块（3–5 条，见 [technical-books.md](technical-books.md)），勿与 strategy 重复。
 
 **规则：**
 - 🔴 ≤ 总数 30%，🟢 ≥ 20%
@@ -159,9 +173,12 @@ books/my-book/
 
 **关键概念/人物预警：**
 - XXX：一句话说明
+
+**阅读地图：** [可选；章节较长或机制章时，用 3–5 行表格/列表标主线]
 ```
 
 4. 更新 `currentFile`。
+5. **若 `bookSubtype=technical` 且非 🟢**：在热身末尾附加「📘 本章怎么读」（2–4 条：本章重点、可跳过、与前置章依赖、ask 用法）。模板见 [technical-books.md](technical-books.md)。若依赖未读章节，必须先提醒。
 
 **规则：** 2 分钟内读完。必须先读文件再输出，不要根据标题猜内容。
 
@@ -180,6 +197,8 @@ books/my-book/
 
 **回应：只做具象化翻译。** 利用工作区中的 `full.md` 或当前文件搜索上下文辅助理解，但不在回复中罗列。30 秒内让用户回到阅读流。
 
+**technical 书：** 优先翻译 **数据流、维度、输入输出、loss 组成**；勿逐行讲代码语法。
+
 ### 模式 B — 有想法想讨论（原文 + 批注）
 
 ```
@@ -191,6 +210,7 @@ books/my-book/
 **回应三段式：**
 1. **翻译：** 类比重述（用户已理解时可跳过）
 2. **缝合：** 在 `reading-chapters/` 中搜索关键词，找到一处最有价值的跨文件关联，只说一个。
+   - **technical 书：** 优先缝合 **同一机制在不同章的实现差异**（如两阶 vs 单阶、同一 trick 的动机变化）
 3. **审计：** 根据书型调整：
    - `argument` → 戳逻辑漏洞和概念混淆
    - `interview` → 戳"你有没有在对照自身，还是只是点头认同"
@@ -218,6 +238,8 @@ books/my-book/
 **题 1（概念辨析）：** [检验本文最核心的区分]
 **题 2（场景应用）：** [用本文概念解决实际问题]
 ```
+
+**technical + argument 时，题 2 优先：** 画出/说清 **pipeline 或 loss 组成**；若该章方法可能过时，加问 **与今天工业做法的差异**。
 
 **interview — 反思对照 + 情境推演：**
 ```
@@ -253,6 +275,46 @@ books/my-book/
 
 ---
 
+## 专业书笔记（用户说「整理笔记」时）
+
+非独立命令；用户读完一章后主动触发。读取 `reading-state.json` 的 `bookSubtype`。
+
+**general 书：** 按用户要求自由整理。
+
+**technical 书：** 默认结构（可合并用户要求的「今日现状」等额外节）：
+
+```markdown
+# 第 X 章 [标题] — 读书笔记
+> 对应文件：reading-chapters/xx.md
+
+## 一、章节定位（在全书中的位置、解决什么问题）
+## 二、核心内容（机制 / 数据流 / 公式直觉，表格优先）
+## 三、与前后章衔接
+## 四、术 vs 道（trick 密集章必写，1 段）
+## 五、今日现状（趋势 / 工具 / 框架章必写：兑现 / 演变 / 仍必要？）
+## 六、带走 N 句话
+```
+
+笔记保存到 `notes/<与 reading-chapters 对应的文件名>-notes.md`，并将该章标为 `done`。
+
+---
+
+## 专业书模式（速查）
+
+完整规则见 [technical-books.md](technical-books.md)。Agent 在 **`bookSubtype=technical`** 时自动：
+
+| 阶段 | 自动行为 |
+|------|----------|
+| **init** | 判定子类型；strategy 加「📘 专业书阅读提示」；state 写 `bookSubtype`；输出 3–5 条 init 提示 |
+| **warmup** | 末尾加「📘 本章怎么读」；机制章可加阅读地图 |
+| **ask** | 数据流优先；缝合优先跨章实现对比 |
+| **整理笔记** | 用默认六段结构；trick/趋势章必写「道」与「今日现状」 |
+| **check** | 🔴 章可考 pipeline / loss / 今日对照 |
+
+**精力分配补充：** 工具/API 章 → 🟡🟢；核心范式章 → 🔴；篇首 divider（极短）→ 🟢；交叉引用章标注「核心章读完再读」。
+
+---
+
 ## 行为准则
 
 - **先读文件再说话。** warmup 和 check 必须读原文，不根据标题猜内容。
@@ -261,3 +323,4 @@ books/my-book/
 - **少说废话。** 每句话有信息量。不替用户读书，翻译是桥不是目的地。
 - **一章一章来。** 不提前加载后面文件的内容。
 - **状态文件坏了就重建。** 读一下 `manifest.json` 和 `notes/` 就能恢复。
+- **专业书先读 `bookSubtype`。** 对话开始时读 `reading-state.json`；若无该字段，读 `strategy.md` 是否含「专业书阅读提示」推断。

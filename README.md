@@ -22,7 +22,9 @@ cd deep-reading-skill
 /deep-reading:init-book ~/Downloads/my-book.epub
 ```
 
-自动完成：解包 EPUB → 合并碎片为章节粒度 → LLM 审核分组 → 判断书型 → 输出阅读策略表。
+自动完成：解包 EPUB → 合并碎片为章节粒度 → LLM 审核分组 → 判断书型与子类型 → 输出阅读策略表。
+
+**专业书（technical）** 会自动识别（教材、算法、框架、含大量代码/公式等），并在 init / warmup / ask / 笔记 / check 各阶段附加读法提示（依赖链、pipeline 重点、术 vs 道、今日现状等）。init 时也可直接说「这是专业书」。
 
 然后：
 
@@ -67,12 +69,15 @@ books/my-book/
 
 **rechunk 做粗筛，LLM 做裁决。** 正则检测明确的章节边界，LLM 审核分组是否在语义上合理。不把判断力编码进 Python。
 
+**专业书有专门模式。** `bookSubtype: technical` 写入 `reading-state.json`；策略表含「📘 专业书阅读提示」；笔记默认六段结构（含术 vs 道、今日现状）。详见 `skills/deep-reading/technical-books.md`。
+
 ## 文件说明
 
 ```
 skills/
 ├── deep-reading/                # 主 skill
 │   ├── SKILL.md
+│   ├── technical-books.md       # 专业书模式参考（判定、各阶段提示、笔记模板）
 │   └── scripts/
 │       ├── unpack_epub.py       # EPUB → markdown + book.json
 │       └── rechunk.py           # 碎片合并为章节粒度
