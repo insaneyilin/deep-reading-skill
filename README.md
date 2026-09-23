@@ -1,90 +1,113 @@
 # Deep Reading Skill
 
-用 LLM 辅助深度阅读的 Claude Code skill。从 EPUB 一键创建阅读工作区，自动合并碎片章节，四阶段法（分诊→热身→伴读→快检）。
+用 LLM 辅助深度阅读的 Claude Code / Codex skill。**笔记驱动**：读完一个单元写完笔记，它就算读过——没有单独的进度字段需要维护。
+
+从 EPUB 一键建阅读工作区，自动合并碎片章节，四阶段按需调用（热身 → 伴读 → 笔记 → 考我）。
 
 ## 安装
 
 ```bash
-git clone https://github.com/xxx/deep-reading-skill.git
+git clone <repo> deep-reading-skill
 cd deep-reading-skill
-./install.sh                       # 安装到当前目录
-./install.sh ~/my-project          # 或安装到指定项目
+
+./install.sh                # 全局：装到 ~/.agents/skills/ + ~/.claude/skills/
+./install.sh ~/my-reading   # 项目级：装到指定目录内
 ```
 
-`install.sh` 将 skill 和命令文件复制到 `.claude/skills/` 和 `.claude/commands/`。重启 Claude Code 即可使用。
+两种模式都装成同一种结构：
+
+```
+.agents/skills/deep-reading/          # 实体（Codex 的发现根）
+.claude/skills/deep-reading -> ../../.agents/skills/deep-reading   # 相对软链（Claude Code 的发现根）
+```
+
+一份文件服务两个工具——两边都跟随软链，所以改 skill 只需要改一处。重复运行幂等。
 
 依赖：Python 3（无需额外包）。
 
-## 快速开始
+## 入口
+
+命令层已删掉。你只需要说这几个词：
+
+| 你说 | 发生什么 |
+|------|----------|
+| `开始读 <文件名>` | 章前热身 |
+| `继续读` | 三行重建集：我在哪 / 我的洞在哪 / 我欠什么 |
+| `整理笔记` | 写单元笔记 → **末尾必问一个问题** |
+| `考我` | 2 题快检；说「深潜 / 费曼」则 3 道大题 + 严苛批改 |
+| 直接贴一段书中原文 | 伴读答疑（只有原文 → 只翻译；带批注 → 翻译 + 缝合 + 审计） |
+| 给一个 `.epub` 路径 | 建阅读工作区 |
+
+skill 是**自动触发**的（描述匹配这几个词），但你也可以显式点名：Claude Code 里 `/deep-reading`，Codex 里 `$deep-reading`。
+
+第一次用：给一个 epub 路径即可建区。
+
+## 工作区结构
 
 ```
-# 一键初始化：解包 + 合并 + 创建阅读工作区
-/deep-reading:init-book ~/Downloads/my-book.epub
+books/<slug>/
+├── reading-chapters/          # ★ 阅读单元（rechunk 合并后）+ manifest.json
+├── notes/                     # ★ 笔记 + strategy.md
+│   ├── strategy.md            #   书型 / 子类型 / 等级表 / 阅读顺序 / 读书目的
+│   ├── 02-chapter-one-notes.md
+│   └── 09-13-数据篇-notes.md   #   一篇笔记可以覆盖一段单元
+├── chapters/                  # EPUB 原始碎片（保留备用）
+└── <书名>.md                  # 全书合并文件，供搜索
+reading-notes/current-book.json # 指向当前书
 ```
 
-自动完成：解包 EPUB → 合并碎片为章节粒度 → LLM 审核分组 → 判断书型与子类型 → 输出阅读策略表。
+## 进度模型
 
-**专业书（technical）** 会自动识别（教材、算法、框架、含大量代码/公式等），并在 init / warmup / ask / 笔记 / check 各阶段附加读法提示（依赖链、pipeline 重点、术 vs 道、今日现状等）。init 时也可直接说「这是专业书」。
+**进度 = 笔记。** 看一本书读到哪了：
 
-然后：
-
-```
-开始读 02-chapter-one.md          # 章前 2 分钟热身
-/deep-reading:ask                  # 读的过程中：卡住了问 AI，有想法跟 AI 讨论
-/deep-reading:check 02-chapter-one.md  # 读完后 5 分钟快检
+```bash
+python3 .agents/skills/deep-reading/scripts/status.py --text
 ```
 
-## 命令一览
-
-| 命令 | 用途 |
-|------|------|
-| `/deep-reading:init-book <epub>` | 从 EPUB 创建阅读工作区 |
-| `/deep-reading:init-book --book-dir <dir>` | 接入已解包的书 |
-| `/deep-reading:warmup <文件名>` | 章前热身：前情提要 + 核心问题 + 术语预警 |
-| `/deep-reading:ask` | 伴读：卡住了只翻译，主动讨论才审计 |
-| `/deep-reading:check <文件名>` | 快检：2 道题，口头作答，只判过/不过 |
-| `/deep-reading:deep-feynman <文件名>` | 深度费曼：仅 🔴 章，完整出题+批改 |
-
-## 阅读工作区结构
-
 ```
-books/my-book/
-├── book.json                    # 元数据 + 原始章节目录
-├── full.md                      # 全书合并文件（可全文搜索）
-├── chapters/                    # 原始碎片（EPUB 内部粒度，保留备用）
-├── reading-chapters/            # ★ 阅读用文件（合并后，一章一个文件）
-│   ├── manifest.json            # 文件清单 + 来源映射
-│   ├── 01-preface.md
-│   ├── 02-chapter-one.md
-│   └── ...
-├── reading-state.json           # 阅读进度
-└── notes/                       # 笔记 + AI 交互记录
+📖 《什么是数学》· 16/23 已读
+▶︎ 下一个：22-appendix-problems.md
+🕳 未解决：1 条（最近：「为什么康托对角线法不能用于有理数？」← 07-ch01-natural-numbers-notes.md）
+↩︎ 上次追问：已答 ·「…」
 ```
+
+加分 `--text` 去掉则输出 JSON（`nextUnit`、`openQuestions`、`readButUnnoted` 等），供 skill 程序化使用。
+
+没有 `reading-state.json` 要维护——早先版本的手工进度字段会漂（实测有一本停在 00/01 而笔记写到 ch09），所以那个源被删掉了。老工作区里若还留着该文件，`status.py` 会读它并与笔记**取并集**，不需要迁移。
+
+## 笔记规格
+
+- 命名 `notes/<单元 stem>-notes.md`；一篇覆盖多单元时用 `NN-MM-<篇名>-notes.md`
+- 头部必有一行锚点：`> 对应文件：reading-chapters/07-ch01-natural-numbers.md`（合并笔记用 `> - ` 逐条列出）
+- 三级深度：🔴 全套六段 / 🟡 精简四段 / 🟢 只写「带走 N 句话」
+- 固定节 `## 还没搞懂的`（`- [ ]` 未解决 / `- [x]` 已解决）——**卡点的落点**
+- 每次写完笔记末尾必问一个问题；答上来的勾选并附答案，答不上来的留 `- [ ]`
+
+完整规格见 `skills/deep-reading/notes.md`。
 
 ## 设计理念
 
-**AI 默认是扫雪车，不是审讯官。** 帮用户扫清阅读障碍，只在用户主动发起讨论时才挑战他的理解。每次介入必须让阅读比不用 AI 更快。
+**默认是扫雪车，不是审讯官。** 帮用户扫清障碍，不主动追问。唯一例外：每次整理笔记收尾必问一个问题——一次低成本、必然发生的挑战，而不是一个可能永远不触发的阶段。
 
-**摩擦不铺满全程，只打在要害上。** 🔴 基石章节有深度费曼选项，🟢 扫读章节直接跳过快检。一本书通常只有 20-30% 的章节需要深度磨砺。
+**等级只服务两件事**：阅读顺序（依赖链）、笔记深度。没有门禁——🔴 不等于「必须做深潜」。
 
-**rechunk 做粗筛，LLM 做裁决。** 正则检测明确的章节边界，LLM 审核分组是否在语义上合理。不把判断力编码进 Python。
+**深潜是按需的。** 它曾经是「🔴 章节必经的第四阶段」，但那个自动触发器和真实需求不符（觉得这章读虚了才该考我）。触发器删了，出题 + 严苛批改的能力一字未删。
 
-**专业书有专门模式。** `bookSubtype: technical` 写入 `reading-state.json`；策略表含「📘 专业书阅读提示」；笔记默认六段结构（含术 vs 道、今日现状）。详见 `skills/deep-reading/technical-books.md`。
+**rechunk 做粗筛，LLM 做裁决。** 正则检测章节边界，LLM 审核分组是否语义合理。不把判断力编码进 Python。
+
+**专业书有专门模式。** init 判定子类型 `technical` 后各阶段附加专门提示（数据流优先、术 vs 道、今日现状等）。详见 `skills/deep-reading/technical-books.md`。
 
 ## 文件说明
 
 ```
-skills/
-├── deep-reading/                # 主 skill
-│   ├── SKILL.md
-│   ├── technical-books.md       # 专业书模式参考（判定、各阶段提示、笔记模板）
-│   └── scripts/
-│       ├── unpack_epub.py       # EPUB → markdown + book.json
-│       └── rechunk.py           # 碎片合并为章节粒度
-├── deep-reading-init-book/      # 子命令（thin wrapper）
-├── deep-reading-warmup/
-├── deep-reading-ask/
-├── deep-reading-check/
-└── deep-reading-feynman/
-commands/deep-reading/           # slash 命令（deep-reading:xxx 语法）
+skills/deep-reading/
+├── SKILL.md              # 闸门 + 共享规则 + 路由
+├── stages.md             # 阶段细节：初始化 / 热身 / 伴读 / 快检 / 深潜 / 重启
+├── notes.md              # 笔记规格
+├── technical-books.md    # 专业书模式参考
+└── scripts/
+    ├── unpack_epub.py    # EPUB → markdown + book.json
+    ├── rechunk.py        # 碎片合并为章节粒度
+    └── status.py         # 进度与卡点报告（「继续读」的引擎）
+install.sh
 ```

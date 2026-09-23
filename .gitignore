@@ -1,2 +1,5 @@
 books/
 reading-notes/
+__pycache__/
+*.pyc
+Debug/

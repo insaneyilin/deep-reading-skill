@@ -22,6 +22,18 @@ DC_NS = 'http://purl.org/dc/elements/1.1/'
 NCX_NS = 'http://www.daisy.org/z3986/2005/ncx/'
 
 
+def img_placeholder(match) -> str:
+    """`<img alt="Stack layout"/>` -> `[图：Stack layout]`.
+
+    Must run before the generic tag strip, which drops the whole tag including
+    its alt text -- leaving the reader (and the model) with no signal that a
+    figure was ever there, while figcaption survives as an orphan line.
+    """
+    alt = re.search(r'alt\s*=\s*["\']([^"\']*)["\']', match.group(0))
+    label = alt.group(1).strip() if alt else ''
+    return f'\n[图：{label}]\n' if label else '\n[图]\n'
+
+
 def xhtml_to_md(body: str) -> str:
     """Convert XHTML body content to Markdown."""
     text = body
@@ -56,6 +68,7 @@ def xhtml_to_md(body: str) -> str:
                   lambda m: '\n' + m.group(1).strip() + '\n',
                   text, flags=re.DOTALL)
 
+    text = re.sub(r'<img\b[^>]*>', img_placeholder, text)
     text = re.sub(r'<[^>]+>', '', text)
     text = html.unescape(text)
     # Clean up \r and multiple blank lines

@@ -1,6 +1,6 @@
 # 专业书（Technical）阅读参考
 
-init 判定 `bookSubtype: technical` 后，各阶段自动附加本节要点。详细说明见主 SKILL.md「专业书模式」。
+init 判定子类型为 `technical` 后，各阶段自动附加本节要点。判定结果记在 `strategy.md` 的 `子类型` 字段。
 
 ---
 
@@ -50,7 +50,7 @@ init 判定 `bookSubtype: technical` 后，各阶段自动附加本节要点。�
 📘 本章怎么读：
 · 重点：[数据流 / loss 组成 / 与第 X 章的差异]（据本章内容填 1 条）
 · 可跳过：[逐行代码 / 已熟悉的 API 列表]（若有）
-· 卡住：/deep-reading:ask 贴公式或代码块
+· 卡住：直接把公式或代码块贴出来问（伴读）
 ```
 
 若本章依赖未读前置章，**必须先提醒**。
@@ -62,9 +62,10 @@ init 判定 `bookSubtype: technical` 后，各阶段自动附加本节要点。�
 
 ### 用户说「整理笔记」
 
-专业书笔记默认结构（见 SKILL.md）；趋势/trick 密集章 **必须** 含「今日现状」小节。
+专业书笔记默认结构见 [notes.md](notes.md)；趋势/trick 密集章 **必须** 含「今日现状」小节。
+末尾追问优先挑该章最核心的**机制**发问，而不是细节。
 
-### check（🔴 + technical）
+### 考我 / 快检（可选，仅 🔴 + technical）
 
 在 argument 两题之外，优先检验：
 - 能否用一句话说清 **pipeline 各阶段输入输出**

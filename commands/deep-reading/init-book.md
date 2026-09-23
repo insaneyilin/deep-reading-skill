@@ -1,1 +1,0 @@
-Read `.claude/skills/deep-reading/SKILL.md` and follow the "阶段 0：初始化" instructions. The user is running init-book. They may have provided an EPUB path, or `--book-dir <dir>` for an already-unpacked book. Execute the full init-book flow.

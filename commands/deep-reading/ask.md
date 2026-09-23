@@ -1,1 +1,0 @@
-Read `.claude/skills/deep-reading/SKILL.md` and follow the "阶段 2：伴读" instructions. The user is asking for help: Mode A if just pasting a confusing passage, Mode B if sharing a thought for discussion.

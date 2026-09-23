@@ -1,1 +1,0 @@
-Read `.claude/skills/deep-reading/SKILL.md` and follow the "阶段 4：深度费曼" instructions. The user is running deep-feynman with a filename. Only for 🔴 chapters in argument-type books. Execute the full deep Feynman test flow.
