@@ -1,0 +1,35 @@
+# Local books, reader data and credentials
+Debug/
+workspaces/
+workspace/
+*.epub
+*.pdf
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node, Vite and browser tests
+node_modules/
+dist/
+*.tsbuildinfo
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# Local editor and OS state
+.DS_Store
+.idea/
+*.log
