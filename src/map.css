@@ -1,0 +1,243 @@
+.atlas,
+.station {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.atlas h1,
+.station h1 {
+  font: 700 1.68em/1.45 var(--serif);
+  margin: 0.3em 0;
+  text-wrap: pretty;
+}
+.atlasHead > div {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 28px;
+}
+.atlasHead img {
+  width: 100px;
+  height: auto;
+  box-shadow: 0 4px 12px #142b2921;
+  flex-shrink: 0;
+}
+.atlasHead span,
+.atlasHead small,
+.atlas .mapActions span,
+.routes small {
+  font: 14px/1.65 system-ui;
+  color: #51615d;
+}
+.atlasHead span {
+  color: var(--accent);
+  font-weight: 600;
+}
+.atlas p,
+.station p {
+  font: 1em/1.9 var(--serif);
+  margin: 0.85em 0;
+}
+.atlas h2,
+.station h2 {
+  font: 600 1.05em/1.55 var(--serif);
+  margin: 1.6em 0 0.6em;
+}
+.recommend {
+  margin: 28px 0 12px;
+  padding: 3px 0 3px 18px;
+  border-inline-start: 3px solid #bc702d;
+}
+.recommend h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 14px system-ui;
+  color: #93511c;
+  margin: 0;
+}
+.recommend p,
+.stopBody p,
+.station details p {
+  font-size: 0.9em;
+  margin: 0.45em 0;
+}
+.atlas button,
+.station button,
+.stationBar button {
+  text-align: start;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  justify-content: flex-start;
+  color: var(--accent);
+  padding-inline: 4px;
+}
+.station .primary {
+  color: white;
+  padding: 10px 14px;
+}
+.atlas .enter,
+.station .enter {
+  font-size: 16px;
+  font-weight: 600;
+  padding-left: 0;
+}
+.mapActions,
+.origins,
+.stationBar {
+  display: flex;
+  align-items: center;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+}
+.mapActions span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.origins button {
+  font-size: 13px;
+  color: #495e73;
+  line-height: 1.55;
+}
+.atlas .routeHeading {
+  border-top: 1px solid var(--rule);
+  padding-top: 25px;
+  margin-top: 20px;
+}
+.routeList {
+  list-style: none;
+  margin: 22px 0;
+  padding: 0;
+}
+.routeList li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 18px;
+  position: relative;
+  padding-bottom: 32px;
+}
+.routeList li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 38px;
+  bottom: 0;
+  left: 18px;
+  border-left: 1px solid #adc4bf;
+}
+.stopNumber {
+  align-self: start;
+  font:
+    17px/36px Georgia,
+    serif;
+  text-align: center;
+  width: 37px;
+  border-radius: 50%;
+  color: var(--accent);
+  border: 1px solid #abc1ba;
+}
+.stopBody h3 {
+  margin: 0;
+}
+.stopBody h3 button {
+  font: 600 1.08em/1.55 var(--serif);
+  color: var(--ink);
+  padding: 1px 0;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+.stopBody h3 svg {
+  color: var(--accent);
+}
+.atlas summary,
+.station summary {
+  color: #4d6163;
+  padding-left: 3px;
+  width: fit-content;
+  gap: 8px;
+}
+.atlas summary::before,
+.station summary::before {
+  content: "+";
+  color: var(--accent);
+}
+.atlas details[open] summary::before,
+.station details[open] summary::before {
+  content: "−";
+}
+.routes button {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  padding: 10px 4px;
+  gap: 4px;
+  width: 100%;
+}
+.routes button span {
+  font-size: 16px;
+  font-weight: 550;
+}
+.routes svg {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.station {
+  border-top: 1px solid var(--rule);
+  margin-top: 36px;
+  padding: 0 0 20px;
+}
+.station h1 {
+  margin-top: 20px;
+}
+.station .mapActions {
+  border-block: 1px solid var(--rule);
+  margin-top: 20px;
+  padding: 13px 0;
+}
+.discussionPrompt {
+  margin-block: 22px 12px;
+  font-size: 16px;
+}
+.discussionPrompt details {margin-bottom: 10px;}
+.discussionPrompt ul {padding-inline-start: 1.4em;line-height: 1.8;}
+.discussionPrompt button {margin: 4px 12px 4px 0;}
+.discussionPrompt .primary:hover {background: #104e47; color: white;}
+.stationBar {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.library .mapIndex .entry {
+  font-size: 13px;
+}
+.atlas .update {
+  color: #924a21;
+}
+@media (max-width: 550px) {
+  .atlasHead img {
+    width: 64px;
+  }
+  .atlasHead > div {
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .atlas h1,
+  .station h1 {
+    font-size: 1.28em;
+  }
+  .routeList li {
+    gap: 9px;
+    grid-template-columns: 37px minmax(0, 1fr);
+  }
+  .mapActions,
+  .origins {
+    gap: 4px 9px;
+  }
+  .atlasHead small {
+    font-size: 12px;
+  }
+  .stopBody h3 button {
+    font-size: 1em;
+  }
+}
