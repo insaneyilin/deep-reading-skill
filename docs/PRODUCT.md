@@ -1,6 +1,6 @@
-# Deep Read v2 · 产品设计（历史草案）
+# Deep Read · 产品设计（历史草案）
 
-> 本文保留早期设计。现行用法见[项目首页](../README.md)，阅读路线与笔记触发规则见 [Skill](../skills/deep-read-v2/SKILL.md)。
+> 本文保留早期设计。现行用法见[项目首页](../README.md)，阅读路线与笔记触发规则见 [Skill](../skills/deep-read/SKILL.md)。
 
 2026-12-14 · MVP 设计稿 · 基于 27 轮需求访谈。本文是设计，不代表应用已经实现。技术约定与测试见[工作区协议](./WORKSPACE.md)。
 

@@ -953,7 +953,7 @@ function Reader() {
                     <button
                       onClick={() =>
                         compose(
-                          `请读取单书目录下的 START.md。基于 @${path} 对应的问题与原文，按 deep-read-v2 方法生成一篇以动机和取舍为主的深度导读。已有导读先复用，不覆盖原文。`,
+                          `请读取单书目录下的 START.md。基于 @${path} 对应的问题与原文，按 deep-read 方法生成一篇以动机和取舍为主的深度导读。已有导读先复用，不覆盖原文。`,
                         )
                       }
                     >

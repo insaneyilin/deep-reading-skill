@@ -1,4 +1,6 @@
-# Deep Read v2
+# Deep Read
+
+旧版 Skill、安装脚本及使用说明已归档到 [legacy/](legacy/README.md)。当前版本入口为 [deep-read](skills/deep-read/SKILL.md)。
 
 Deep Read 是一个本地优先的 AI 深度阅读工作台。围绕一份或一组材料，读者可以从阅读地图进入原文，划线批注，与外部 Agent 讨论，再将收获整理成可回溯的 Markdown 笔记。网页本身不调用模型。
 
@@ -25,12 +27,12 @@ uv run --locked server.py workspaces/demo --port 5218
 
 ## 伴读流程
 
-1. 让外部 Agent 读取 [伴读 Skill](skills/deep-read-v2/SKILL.md) 和单书目录中的 `START.md`，核对书籍后生成全书导览和读前访谈。
+1. 让外部 Agent 读取 [伴读 Skill](skills/deep-read/SKILL.md) 和单书目录中的 `START.md`，核对书籍后生成全书导览和读前访谈。
 2. 在网页中批注访谈问题，勾选后预览并复制给 Agent，生成阅读地图和首站。待展开的站点可按需复制生成请求。返回网页时自动刷新，也可手动刷新。
 3. 从站点进入原文，批注保留站点归属。将讨论请求粘贴给 Agent，按需说「保存进度」或「结束讨论」。确认后的纪要与笔记分开保存；已读状态由读者独立标记。
 4. 明确要求整理时才写入个人笔记。网页编辑需手动保存；若磁盘版本变化，先保留草稿，再合并修改。
 
-Agent 更新地图时使用 [地图约定](skills/deep-read-v2/MAP.md)。校验现有地图：
+Agent 更新地图时使用 [地图约定](skills/deep-read/MAP.md)。校验现有地图：
 
 ```bash
 uv run --locked python check_map.py workspaces/demo
@@ -44,7 +46,7 @@ uv run --locked python check_map.py workspaces/demo
 | `import_book.py` | EPUB Adapter：生成阅读单元、资源、目录与来源映射 |
 | `server.py` | FastAPI 本机服务与文件读写 |
 | `check_map.py` | 地图校验与候选版本发布 |
-| `skills/deep-read-v2/` | 伴读、讨论交接、导读和笔记写作规范 |
+| `skills/deep-read/` | 伴读、讨论交接、导读和笔记写作规范 |
 | `test_*.py`、`tests/` | Python 单元测试与 Playwright 浏览器测试 |
 | `docs/` | 产品设计、工作区协议与试读记录 |
 

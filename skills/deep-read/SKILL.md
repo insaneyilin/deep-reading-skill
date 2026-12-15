@@ -1,9 +1,9 @@
 ---
-name: deep-read-v2
+name: deep-read
 description: 在含 START.md 与 book.json 的单书工作区中，按读者要求导览全书、访谈、生成深度导读、讨论批注、保存进度、收尾确认或整理个人笔记。不会因查看项目代码而自动开始读书。
 ---
 
-# Deep Read v2
+# Deep Read
 
 ## 恢复现场
 

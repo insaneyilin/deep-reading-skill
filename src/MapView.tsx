@@ -203,7 +203,7 @@ export function StationPanel({
   const pending=local.filter(a=>a.comment.trim()&&!coverage?.ids.has(`${a.id}@${a.updatedAt}`));
   const askFirst=!updates.length||!!pending.length||coverage?.failed;
   const needsNote=!askFirst&&(!s.hasNote||newMaterial(s));
-  const base = `请在当前单书工作区读取 START.md 和 map.json，核对书籍 ${book.bookId}。按 deep-read-v2 协议处理站点 ${s.id}「${s.title}」。`;
+  const base = `请在当前单书工作区读取 START.md 和 map.json，核对书籍 ${book.bookId}。按 deep-read 协议处理站点 ${s.id}「${s.title}」。`;
   const generate = () =>
     compose(
       `${base}\n请核对本站来源和相关访谈、已保存讨论，生成独立可读的深度导读到 ${s.guide}。从动机和取舍展开，保留可跳转的相对路径与原段引用。区分作者观点和延伸，不改原书；若正文已存在先复用。`,

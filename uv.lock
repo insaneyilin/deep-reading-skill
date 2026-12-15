@@ -62,7 +62,7 @@ wheels = [
 ]
 
 [[package]]
-name = "deep-read-v2"
+name = "deep-read"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
