@@ -1,15 +1,10 @@
 import json
-import os
-import re
 import tempfile
 import unittest
 from pathlib import Path
 from zipfile import ZipFile
-from xml.etree import ElementTree as ET
 
 from import_book import create, digest
-
-PCI_DIR = os.environ.get('DEEP_READ_PCI_DIR')
 
 
 class ImportTest(unittest.TestCase):
@@ -59,36 +54,35 @@ class ImportTest(unittest.TestCase):
             self.assertEqual((out / 'source' / book['assets']['book/pic.png']).read_bytes(), b'fixture')
             self.assertEqual(book['companion'][0]['symbols'], [{'name': 'example', 'line': 1}])
 
-    @unittest.skipUnless(PCI_DIR, 'Optional: set DEEP_READ_PCI_DIR to run the original PCI regression')
-    def test_pci(self):
-        PCI = Path(PCI_DIR).expanduser()
+    def test_import_is_reproducible(self):
         with tempfile.TemporaryDirectory() as folder:
-            out = Path(folder) / 'workspace'
-            stats = create(PCI/'pci_book.epub', out, PCI/'PCI_Code')
-            self.assertEqual(stats, dict(units=150, toc=324, assets=103, codeBlocks=476, tables=32, pythonFiles=29, warnings=0))
-            book = json.loads((out/'book.json').read_text())
-            self.assertEqual(book['bookId'],digest((PCI/'pci_book.epub').read_bytes()))
-            def check_toc(entries):
-                for entry in entries:
-                    rows = (out/entry['file']).read_text().splitlines()
-                    self.assertTrue(1 <= entry['line'] <= len(rows))
-                    check_toc(entry['children'])
-            check_toc(book['toc'])
-            with ZipFile(PCI/'pci_book.epub') as z:
-                for unit in book['units']:
-                    content = (out/unit['file']).read_text()
-                    original = ET.fromstring(z.read(unit['resource']))
-                    self.assertEqual(unit['revision'],digest(content.encode()))
-                    expected = [''.join(e.itertext()).strip('\n') for e in original.findall('.//{*}pre')]
-                    self.assertEqual(re.findall(r'^```\n(.*?)\n```$', content, re.M|re.S), expected, unit['file'])
-                    images = [book['assets']['OEBPS/'+e.attrib['src']] for e in original.findall('.//{*}img')]
-                    self.assertEqual(re.findall(r'!\[.*?\]\((assets/[^ )]+)',content),images,unit['file'])
-                    if (PCI/'workspace/book.json').exists():
-                        self.assertEqual(content,(PCI/'workspace'/unit['file']).read_text())
-                for key, rel in book['assets'].items():
-                    self.assertEqual(z.read(key),(out/'source'/rel).read_bytes())
-            for file in book['companion']:
-                target = Path(file['file'])
-                self.assertEqual((out/target).read_bytes(),(PCI/'PCI_Code'/target.relative_to('companion')).read_bytes())
-            self.assertIn('sqrt(sum_of_squares)', (out/'source/022-ch02s03.md').read_text().splitlines()[83])
-            self.assertIn('1/(1+sum_of_squares)',(out/'companion/chapter2/recommendations.py').read_text().splitlines()[37])
+            root = Path(folder)
+            epub = root / 'example.epub'
+            with ZipFile(epub, 'w') as z:
+                z.writestr('META-INF/container.xml', '<container><rootfile full-path="content.opf"/></container>')
+                z.writestr('content.opf', '''<package><manifest>
+                    <item id="chapter" href="chapter.xhtml"/></manifest>
+                    <spine><itemref idref="chapter"/></spine></package>''')
+                z.writestr('chapter.xhtml', '''<html><body><h1>Example</h1>
+                    <pre>x = 1
+print(x)</pre><table><tr><td>Value</td></tr></table>
+                    <img src="chart.png"/></body></html>''')
+                z.writestr('chart.png', b'chart')
+            code = root / 'code'
+            code.mkdir()
+            script = code / 'example.py'
+            script.write_bytes(b'print(1)\r\n')
+            first, second = root / 'first', root / 'second'
+            stats = create(epub, first, code)
+            self.assertEqual(stats, create(epub, second, code))
+            self.assertEqual((stats['codeBlocks'], stats['tables'], stats['assets']), (1, 1, 1))
+            book = json.loads((first / 'book.json').read_text())
+            self.assertEqual(book, json.loads((second / 'book.json').read_text()))
+            unit = book['units'][0]
+            content = (first / unit['file']).read_bytes()
+            self.assertEqual(content, (second / unit['file']).read_bytes())
+            self.assertEqual(unit['revision'], digest(content))
+            self.assertIn(b'x = 1\nprint(x)', content)
+            self.assertIn(book['assets']['chart.png'].encode(), content)
+            self.assertEqual((first / 'original/book.epub').read_bytes(), epub.read_bytes())
+            self.assertEqual((first / book['companion'][0]['file']).read_bytes(), script.read_bytes())

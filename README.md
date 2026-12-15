@@ -63,8 +63,6 @@ npx playwright install chromium
 npm test
 ```
 
-可选的 PCI 原书回归测试仅在指定 `DEEP_READ_PCI_DIR` 时运行。该目录需包含 `pci_book.epub` 和 `PCI_Code/`，可选 `workspace/` 用于对照历史导入结果。
-
 ## 数据与版本管理
 
 Git 管理程序、依赖锁文件、测试、文档和 Skill。请将原始材料、导入结果和个人笔记保存在仓库外或已忽略的 `workspaces/` 下。自定义输出目录不会自动被 Git 忽略。**阅读工作区需独立备份**，包括原始材料、批注、讨论、笔记和阅读状态。不要提交私人资料或凭据。
