@@ -4,6 +4,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { unzipSync, strFromU8 } from "fflate";
 
 const root = process.env.DEEP_READ_E2E_DIR!;
 if (
@@ -568,4 +569,115 @@ test("批注原文移动后重新校准，丢失后明确提醒", async ({ page 
       headers: { "X-Deep-Read": "1", "Content-Type": "application/json" },
     });
   }
+});
+
+test("按章阅读、回查、讨论、整理和按需生成", async ({ page }, info) => {
+  await page.route("**/api/book", async route => {
+    const response = await route.fetch();
+    const book = await response.json();
+    book.map.chapters = ["01", "02", "03"];
+    book.map.stations[1].hasNote = true;
+    await route.fulfill({ response, json: book });
+  });
+  await page.goto("/");
+  await expect(page.locator(".chapters li")).toHaveCount(3);
+  await expect(button(page, "读前访谈")).not.toBeVisible();
+  await fits(page);
+  await page.screenshot({ path: info.outputPath("chapters.png") });
+  await page.locator(".chapters li button").first().click();
+  await page.locator("article a").first().click();
+  await expect(page.locator('article h1[data-line="45"]')).toBeInViewport();
+  await button(page, "返回本章精读").click();
+  await button(page, "复制本章讨论请求").click();
+  await expect(page.locator("#clip")).toHaveValue(/第 1 章.*[\s\S]*不生成笔记/);
+  await page.keyboard.press("Escape");
+  await button(page, "复制整理笔记请求").click();
+  await expect(page.locator("#clip")).toHaveValue(/实际讨论为底稿.*按原书小节顺序/);
+  await expect(page.locator("#clip")).toHaveValue(/关键推理、例子.*适用条件/);
+  await expect(page.locator("#clip")).toHaveValue(/notes\/topics\/01.md/);
+  await expect(page.locator("#clip")).toHaveValue(/discussions\/01.md.*notedUpdates/);
+  await page.keyboard.press("Escape");
+  await button(page, "下一章 · 记录时间").click();
+  await button(page, "复制更新笔记请求").click();
+  const update = page.locator("#clip");
+  await expect(update).toHaveValue(/第 2 章[\s\S]*局部更新 notes\/topics\/02\.md/);
+  await expect(update).toHaveValue(/保留我的手改.*即使没有新讨论/);
+  await expect(update).toHaveValue(/逐轮回看.*每条批注.*没有批注的后续追问/);
+  await expect(update).toHaveValue(/完整保留讨论中的实质细节.*中间计算.*反例/);
+  await expect(update).toHaveValue(/guides\/02\.md[\s\S]*写完后再逐轮.*发现遗漏直接补齐/);
+  await fits(page);
+  await page.keyboard.press("Escape");
+  await button(page, "下一章 · 测量水位").click();
+  await fits(page);
+  await button(page, "复制本章生成请求").click();
+  await expect(page.locator("#clip")).toHaveValue(/第 3 章.*[\s\S]*guides\/03.md/);
+  await page.keyboard.press("Escape");
+  await button(page, "跳过讨论，直接整理本章").click();
+  await expect(page.locator("#clip")).toHaveValue(/notes\/topics\/03.md.*无需先生成精读稿/);
+});
+
+test("未读完也能分卷、生成个人回顾并导出已有文件", async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
+  page.on("requestfailed", r => errors.push(r.url()));
+  const paths = ["notes/永久笔记/第一卷.md", "notes/阅读回顾.md"];
+  let id = "";
+  await page.route("**/api/book", async route => {
+    const response = await route.fetch();
+    const book = await response.json();
+    id = book.bookId;
+    book.map.chapters = ["01", "02", "03"];
+    book.finished = [];
+    book.files.push(...paths.map(path => ({ path, title: path.split("/").pop()! })));
+    await route.fulfill({ response, json: book });
+  });
+  await page.route("**/api/file?*", async route => {
+    const path = new URL(route.request().url()).searchParams.get("path")!;
+    if (!paths.includes(path)) return route.continue();
+    await route.fulfill({ json: { path, text: "# " + path + "\n", revision: "v1", anchors: {} } });
+  });
+  await page.goto("/");
+  await button(page, "全书收尾").click();
+  const preview = page.locator("#clip");
+  const write = button(page, "复制永久笔记请求");
+  await write.click();
+  expect(await preview.inputValue()).toContain(id);
+  await expect(preview).toHaveValue(/第1至3章 → notes\/永久笔记\/全书.md/);
+  await page.keyboard.press("Escape");
+  await page.getByLabel("自定义分卷").check();
+  const ends = page.locator("#volume-ends");
+  for (const v of ["", "1,1", "1.5", "0", "2,1", "3", "1,"]) {
+    await ends.fill(v);
+    await expect(write).toBeDisabled();
+  }
+  await ends.fill("1，2");
+  await page.reload();
+  await button(page, "全书收尾").click();
+  await expect(ends).toHaveValue("1，2");
+  await page.screenshot({ path: info.outputPath("finish.png") });
+  await fits(page);
+  await write.click();
+  expect((await preview.inputValue()).match(/notes\/永久笔记\/[^\n]+/g)).toEqual(
+    [1, 2, 3].map(i => `notes/永久笔记/第0${i}卷-第${i}章.md`));
+  await page.keyboard.press("Escape");
+  for (const opt of [false, true]) {
+    if (opt) await page.getByLabel("补充今后会改变的判断或行动").check();
+    await button(page, "复制阅读回顾请求").click();
+    const prompt = await preview.inputValue();
+    expect(prompt).toContain("notes/阅读回顾.md");
+    expect(prompt.match(/^## /gm)).toHaveLength(opt ? 5 : 4);
+    await page.keyboard.press("Escape");
+  }
+  const single = page.waitForEvent("download");
+  await button(page, "导出 Markdown · 第一卷.md").click();
+  const md = await single;
+  expect(md.suggestedFilename()).toBe("第一卷.md");
+  expect(await readFile(await md.path(), "utf8")).toBe("# " + paths[0] + "\n");
+  const bundle = page.waitForEvent("download");
+  await button(page, "打包导出全部 2 份（ZIP）").click();
+  const entries = unzipSync(await readFile(await (await bundle).path()));
+  expect(Object.keys(entries)).toEqual(paths.map(p => p.slice(6)));
+  for (const path of paths) expect(strFromU8(entries[path.slice(6)])).toBe("# " + path + "\n");
+  expect(errors).toEqual([]);
 });

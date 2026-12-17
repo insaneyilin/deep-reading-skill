@@ -47,8 +47,14 @@ export type ReadingMap = {
   recommended: string;
   reason: string;
   stations: Station[];
+  chapters?: string[];
 };
 export const MAP = "@map";
+export const permanentDir = "notes/永久笔记/";
+export const reflectionPath = "notes/阅读回顾.md";
+export function isBookNote(path: string) {
+  return path === reflectionPath || path === "notes/book.md" || path.startsWith(permanentDir);
+}
 export function home(book: Book) {
   return book.map
     ? MAP
@@ -58,6 +64,31 @@ export function home(book: Book) {
 }
 export function stationFor(book: Book, path: string) {
   return book.map?.stations.find((s) => s.guide === path);
+}
+export function chapterList(map: ReadingMap) {
+  const byId = new Map(map.stations.map((s) => [s.id, s]));
+  return map.chapters?.map((id) => byId.get(id)!) ?? [];
+}
+export function lastChapter(book: Book) {
+  const pos = book.reading;
+  const ids = book.map?.chapters;
+  return book.map?.stations.find((s) =>
+    ids?.includes(s.id) &&
+    (s.guide === pos?.path || s.note === pos?.path || s.id === pos?.stationId));
+}
+export function unitLabel(book: Book, id: string) {
+  const i = book.map?.chapters?.indexOf(id) ?? -1;
+  return i >= 0 ? `第 ${i + 1} 章` : `站点 ${id}`;
+}
+export function pageKind(book: Book, path: string) {
+  if (book.map?.chapters) {
+    if (isBookNote(path)) return path === reflectionPath ? "阅读回顾" : "全书笔记";
+    if (path.startsWith("source/")) return "原始材料";
+    const s = book.map.stations.find((x) => x.guide === path || x.note === path);
+    if (s && book.map.chapters.includes(s.id))
+      return s.guide === path ? "章节精读" : "章节笔记";
+  }
+  return kind(path);
 }
 export function belongs(a: Annotation, s: Station) {
   return a.stationId === s.id || (!a.stationId && a.path === s.guide);
@@ -164,8 +195,8 @@ export function serialize(
       ? `来源版本已变或文件不可用，待核对位置：${a.path}`
       : `@${a.path}:${a.start.join(":")}-${a.end.join(":")}`;
     const id = a.stationId || stationFor(book, a.path)?.id;
-    const station = id ? ` · 站点 ${id}` : "";
-    return `## ${i + 1} · ${a.id} · ${kind(a.path)}${station}\n${/\s/.test(a.path) ? "`" + location + "`" : location}${a.precision === "block" ? "（块级定位）" : ""}\n${a.exact
+    const station = id ? ` · ${unitLabel(book,id)}` : "";
+    return `## ${i + 1} · ${a.id} · ${pageKind(book,a.path)}${station}\n${/\s/.test(a.path) ? "`" + location + "`" : location}${a.precision === "block" ? "（块级定位）" : ""}\n${a.exact
       .split("\n")
       .map((row) => "> " + row)
       .join("\n")}\n\n我的批注：${a.comment || "（仅划线）"}`;

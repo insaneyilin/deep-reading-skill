@@ -38,7 +38,8 @@ import { capture, locate, lineTarget } from "./anchors";
 import {
   api,
   getPage,
-  kind,
+  pageKind,
+  unitLabel,
   serialize,
   home,
   MAP,
@@ -156,14 +157,17 @@ function Reader() {
         s.note === path ||
         ((isSource || path.startsWith("companion/")) && s.id === origin),
     );
+  const chapter = context && book?.map?.chapters?.includes(context.id) ? context : undefined;
+  const indexTitle = book?.map?.chapters ? "全书目录" : "阅读地图";
   const title = onMap
-    ? "阅读地图"
+    ? indexTitle
     : station?.title || book?.files.find((f) => f.path === path)?.title || path;
   const isNote = path.startsWith("notes/");
   const sourceFiles =
     book?.files.filter((f) => f.path.startsWith("source/")) || [];
   const position = sourceFiles.findIndex((f) => f.path === path);
-  const items = book?.annotations || [];
+  const allMarks = book?.annotations || [];
+  const items = chapter ? allMarks.filter(a => belongs(a, chapter)) : allMarks;
   const chosen = selected.flatMap((id) => items.filter((a) => a.id === id));
 
   function dismiss() {
@@ -393,7 +397,7 @@ function Reader() {
     const missing: string[] = [],
       ranges: Range[] = [];
     let selectedRange: Range | undefined;
-    for (const a of items.filter((a) => a.path === path)) {
+    for (const a of allMarks.filter((a) => a.path === path)) {
       const r = locate(root, a, page.text);
       if (!r) missing.push(a.id);
       else {
@@ -633,7 +637,7 @@ function Reader() {
         finished: !book!.finished?.includes(station.id),
       });
       setBook((b) => b && { ...b, finished });
-      say(finished.includes(station.id) ? "本站已读" : "已撤销本站已读");
+      say(finished.includes(station.id) ? "已标为读完" : "已撤销已读");
     } catch (e) {
       fail(errorText(e));
     }
@@ -663,7 +667,7 @@ function Reader() {
         </div>
         <button
           className="bookName"
-          title={book.map ? "阅读地图" : "全书导览"}
+          title={book.map ? indexTitle : "全书导览"}
           onClick={() => go(home(book))}
         >
           <BookOpen size={18} />
@@ -750,7 +754,7 @@ function Reader() {
       <div className="body">
         {left && (
           <Library
-            book={book}
+            book={last.current ? {...book, reading: last.current} : book}
             path={path}
             close={() => L(false)}
             go={go}
@@ -782,7 +786,7 @@ function Reader() {
         >
           {onMap && book.map && !editor ? (
             <div className="paper" style={{ fontSize: size }}>
-              <MapView book={book} go={go} resume={resume} />
+              <MapView book={last.current ? {...book, reading: last.current} : book} go={go} resume={resume} compose={compose} />
             </div>
           ) : (
             <div className="paper" style={{ fontSize: size }}>
@@ -790,13 +794,13 @@ function Reader() {
                 <div className="stationBar">
                   <button onClick={() => go(MAP)}>
                     <Compass size={16} />
-                    阅读地图
+                    {indexTitle}
                   </button>
                   {context && (
                     <>
                       <ChevronRight size={14} />
                       <button onClick={() => go(context.guide)}>
-                        站点 {context.id}
+                        {unitLabel(book, context.id)}
                         {!station ? " · " + context.title : ""}
                       </button>
                     </>
@@ -804,7 +808,7 @@ function Reader() {
                 </div>
               )}
               <div className="folio">
-                <span>{editor ? "编辑笔记" : kind(path)}</span>
+                <span>{editor ? "编辑笔记" : pageKind(book, path)}</span>
                 <i />{" "}
                 {isSource
                   ? `${position + 1} / ${sourceFiles.length}`
@@ -920,7 +924,7 @@ function Reader() {
               )}
               {!editor && !station && (
                 <footer>
-                  {isSource ? (
+                  {chapter ? <button onClick={() => go(chapter.guide)}><ArrowLeft size={16} />返回本章精读</button> : isSource ? (
                     <>
                       {position > 0 && (
                         <button
@@ -949,7 +953,7 @@ function Reader() {
                       阅读目录
                     </button>
                   )}
-                  {(isSource || path === "overview.md") && (
+                  {!book.map?.chapters && (isSource || path === "overview.md") && (
                     <button
                       onClick={() =>
                         compose(
@@ -969,7 +973,7 @@ function Reader() {
         {right && (
           <aside className="margin">
             <div className="panelHead">
-              <strong>划线与批注 · {items.length}</strong>
+              <strong>{chapter ? "本章批注" : "划线与批注"} · {items.length}</strong>
               <button aria-label="收起批注" onClick={() => R(false)}>
                 <X size={18} />
               </button>
@@ -997,8 +1001,8 @@ function Reader() {
                       }
                     />
                     <span>
-                      {a.stationId ? `站 ${a.stationId} · ` : ""}
-                      {kind(a.path)} · {a.start[0]}:{a.start[1]}{" "}
+                      {a.stationId ? `${unitLabel(book, a.stationId)} · ` : ""}
+                      {pageKind(book, a.path)} · {a.start[0]}:{a.start[1]}{" "}
                       {a.precision === "block" ? "(块级)" : ""}
                     </span>
                     <button

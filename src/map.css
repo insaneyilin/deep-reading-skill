@@ -241,3 +241,109 @@
     font-size: 1em;
   }
 }
+.chapters {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0;
+}
+.chapters li {
+  border-top: 1px solid var(--rule);
+  padding-block: 6px;
+}
+.chapters li > button:first-child {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 4.4em minmax(0, 1fr) auto;
+  gap: 10px;
+  padding-block: 12px;
+  font-size: 14px;
+}
+.chapters b {
+  color: var(--ink);
+  font: 600 1.27em/1.55 var(--serif);
+}
+.chapters small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font: 13px/1.6 system-ui;
+}
+.chapters span:last-child {
+  font-size: 12px;
+  color: var(--muted);
+}
+.chapterNav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 20px;
+}
+.finish {
+  border-top: 2px solid var(--accent);
+  padding: 20px 0 36px;
+  scroll-margin-top: 22px;
+  font: 14px/1.65 system-ui;
+}
+.finish h2 {
+  margin: 0 0 3px;
+  font-size: 23px;
+}
+.finish h3 {
+  border-top: 1px solid var(--rule);
+  margin: 18px 0 6px;
+  padding-top: 16px;
+  font-size: 16px;
+}
+.finishStats, .finish small, .finish p {
+  display: block;
+  color: var(--muted);
+  font: inherit;
+  margin: 4px 0;
+}
+.finish label, .finishOptions, .finishFile, #volume-list {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.finish label {
+  min-height: 36px;
+  cursor: pointer;
+}
+.finish input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.finishOptions, #volume-list {
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 7px;
+}
+#volume-ends {
+  border: 1px solid #798885;
+  border-radius: 5px;
+  padding: 7px 10px;
+  width: min(100%, 22em);
+}
+#volume-list span {
+  background: #e7f0ed;
+  color: var(--accent);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+#volume-list strong, .finish [role="alert"] {
+  color: #963419;
+}
+.finish button.primary {
+  color: white;
+  padding: 10px 15px;
+}
+.finishFile {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--rule);
+  padding: 3px 0;
+}
+.finishFile button:last-child {
+  flex-shrink: 0;
+  font-size: 13px;
+}

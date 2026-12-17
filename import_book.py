@@ -208,6 +208,8 @@ def build(epub, root, code):
     (root/'TOC.md').write_text(f"# {meta['title']}\n\n{meta['creator']}\n\n"+'\n'.join(rows)+'\n',encoding='utf8')
     (root/'START.md').write_text(f"# {meta['title']}\n\n[原书目录](TOC.md) · [原始 EPUB](original/book.epub)\n\n"
         '先核对 book.json 的目录、来源和 warnings。按需读 source/，不要把导入计为已读。\n'
+        '用 deep-read 按原书章序阅读精读稿，回查原段，批注讨论后按章整理笔记并同步保存实际讨论。熟悉的章节可直接整理。\n'
+        '需要全书收尾时按 deep-read 的 BOOK.md 撰写独立或分卷永久笔记，按需另作个人阅读回顾。\n'
         'companion/ 仅为可选配套源码快照。同名函数不保证一致，不执行书中代码。\n'
         '只恢复显式保存的讨论；未见读者确认，不推断其立场或实践。\n',encoding='utf8')
     return dict(units=len(units), toc=len(rows), assets=len(assets), codeBlocks=sum(u['codeBlocks'] for u in units),

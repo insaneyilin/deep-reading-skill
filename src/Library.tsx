@@ -10,7 +10,7 @@ import {
   History,
   MessagesSquare,
 } from "lucide-react";
-import { flatten, MAP, newMaterial, type Book, type Toc } from "./data";
+import { chapterList, lastChapter, unitLabel, flatten, MAP, newMaterial, isBookNote, type Book, type Toc } from "./data";
 
 type Props = {
   book: Book;
@@ -31,6 +31,8 @@ export default function Library({
   const [search, setSearch] = useState("");
   const files = book.files;
   const map = book.map;
+  const chapters = map && chapterList(map);
+  const archived = map?.stations.filter((s) => !chapters?.includes(s)) ?? [];
   function entry(p: string, label: string, fragment = "") {
     return (
       <button
@@ -66,6 +68,10 @@ export default function Library({
     (f) =>
       f.path !== "overview.md" && f.path !== "TOC.md" && f.path !== "START.md",
   );
+  const visible = !map?.chapters ? filtered : filtered.filter(f => !archived.some(s =>
+    s.note === f.path || s.updates?.some(u => u.discussion === f.path)));
+  const bookNotes = map?.chapters ? visible.filter(f => isBookNote(f.path)) : [];
+  const notes = visible.filter(f => f.path.startsWith("notes/") && !bookNotes.includes(f));
   const rows = filtered
     .filter((f) => !f.path.startsWith("source/"))
     .map((f) => ({ file: f.path, title: f.title, line: 1 }))
@@ -119,12 +125,31 @@ export default function Library({
           </>
         ) : (
           <>
-            {book.reading?.path && (
+            {book.reading?.path && (!map?.chapters || lastChapter(book)) && (
               <button className="resume" onClick={resume}>
                 <History size={15} />
                 继续上次阅读
               </button>
             )}
+            {map?.chapters && chapters ? <>
+              <h2><BookOpen size={15} />章节精读</h2>
+              <div className="mapIndex">
+                {entry(MAP, "全书目录")}
+                {chapters.map((s) => entry(s.guide, `${unitLabel(book, s.id)}　${s.title}`))}
+              </div>
+              <details>
+                <summary><ChevronRight size={14} />原始材料</summary>
+                {tree(book.toc)}
+              </details>
+              {!!archived.length && <details>
+                <summary><ChevronRight size={14} />旧专题归档</summary>
+                {files.some((f) => f.path === "overview.md") && entry("overview.md", "旧版导览")}
+                {filtered.filter(f => f.path.startsWith("personal/")).map(f => entry(f.path, f.title))}
+                {archived.map(s => entry(s.guide, s.id + " · " + s.title))}
+                {filtered.filter(f => archived.some(s => s.note === f.path ||
+                  s.updates?.some(u => u.discussion === f.path))).map(f => entry(f.path, f.title))}
+              </details>}
+            </> : <>
             <h2>
               <Compass size={15} />
               阅读地图
@@ -168,6 +193,7 @@ export default function Library({
                 ? book.toc[0].children
                 : book.toc,
             )}
+            </>}
             {filtered.some((f) => f.path.startsWith("companion/")) && (
               <details>
                 <summary>
@@ -179,34 +205,36 @@ export default function Library({
                   .map((f) => entry(f.path, f.path.slice(10)))}
               </details>
             )}
+            {bookNotes.length > 0 && <>
+              <h2><BookOpen size={15} />全书笔记与回顾</h2>
+              {bookNotes.map(f => entry(f.path, f.title))}
+            </>}
             <h2>
               <FilePenLine size={15} />
-              个人笔记
+              {map?.chapters ? "章节笔记" : "个人笔记"}
               <button onClick={create} aria-label="新建笔记" title="新建笔记">
                 <Plus size={16} />
               </button>
             </h2>
-            {filtered
-              .filter((f) => f.path.startsWith("notes/"))
-              .map((f) => {
+            {notes.map((f) => {
                 const s = map?.stations.find((x) => x.note === f.path);
                 return entry(
                   f.path,
                   s
-                    ? `${s.id} · ${f.title}${newMaterial(s) ? " · 有新材料" : ""}`
+                    ? `${unitLabel(book, s.id)} · ${f.title}${newMaterial(s) ? " · 有新材料" : ""}`
                     : f.title,
                 );
               })}
-            {!filtered.some((f) => f.path.startsWith("notes/")) && (
+            {!notes.length && (
               <small>暂无已整理的笔记</small>
             )}
-            {filtered.some((f) => f.path.startsWith("discussions/")) && (
+            {visible.some((f) => f.path.startsWith("discussions/")) && (
               <h2>
                 <MessagesSquare size={15} />
                 讨论纪要
               </h2>
             )}
-            {filtered
+            {visible
               .filter((f) => f.path.startsWith("discussions/"))
               .map((f) => entry(f.path, f.title))}
           </>

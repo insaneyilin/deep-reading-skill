@@ -225,6 +225,7 @@ class ReadingMap(MapRecord):
     recommended: str
     reason: str
     stations: list[Station]
+    chapters: list[str] | None = Field(default=None, min_length=1)
 
 
 class FinishedStation(MapRecord):
@@ -247,6 +248,12 @@ def validate_map(raw, root, book_id):
         raise ValueError('站点 ID 重复或为空')
     if model.recommended not in ids:
         raise ValueError('推荐站点不存在')
+    if model.chapters is not None:
+        chapters = set(model.chapters)
+        if len(chapters) != len(model.chapters) or not chapters <= ids:
+            raise ValueError('章节 ID 重复或不存在')
+        if model.recommended not in chapters:
+            raise ValueError('阅读入口必须在章节目录内')
     if len({s.guide for s in model.stations}) != len(ids) or len({s.note for s in model.stations}) != len(ids):
         raise ValueError('站点正文和笔记路径必须分别唯一')
     lines = {}

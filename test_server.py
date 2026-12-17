@@ -179,6 +179,17 @@ class WorkspaceTest(unittest.TestCase):
     def finish(self, station='01', value=True):
         return self.client.put('/api/station', headers=HEADERS, json=dict(id=station, finished=value))
 
+    def test_chapter_order_and_archive(self):
+        data = self.sample_map()
+        for chapters in (['02', '01'], ['01']):
+            self.put_file('map.json', json.dumps(dict(data, chapters=chapters)))
+            current = self.catalog()['map']
+            self.assertEqual(current['chapters'], chapters)
+            self.assertEqual(len(current['stations']), 2)
+        for invalid in ([], ['01', '01'], ['01', 'missing'], ['02']):
+            self.put_file('map.json', json.dumps(dict(data, chapters=invalid)))
+            self.assertTrue(self.catalog()['mapError'])
+
     def test_map_live_readiness(self):
         self.assertIsNone(self.catalog()['map'])
         self.assertNotIn('mapError', self.catalog())
